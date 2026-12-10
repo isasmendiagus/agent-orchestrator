@@ -383,6 +383,7 @@ var shippedMigrations = map[int64]string{
 	20261224165821249: "20261224165821249_orchestrator_open_wakes.sql",
 	20261224200401603: "20261224200401603_transition_message_sender_name.sql",
 	20261225053208824: "20261225053208824_artifact_versions_by_artifact_id.sql",
+	20261225123700000: "20261225123700000_allow_freehand_harness.sql",
 }
 
 // burnedVersion reports version numbers that must never be (re)used: they
