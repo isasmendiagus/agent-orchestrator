@@ -188,7 +188,7 @@ func New(plugin claudePlugin, log *slog.Logger, onAuthRejected func()) ports.Cha
 			env := claudeACPLaunchEnv(cfg.Env, claudeBinary, selected, models)
 			if cfg.DataDir != "" {
 				// The packaged adapter keeps the context windows it learns here for later sessions.
-				env["AO_CLAUDE_CONTEXT_WINDOWS"] = filepath.Join(cfg.DataDir, "claude-context-windows.json")
+				env["AO_CLAUDE_CONTEXT_WINDOWS"] = filepath.Join(cfg.DataDir, "claude-context-windows")
 			}
 			share := runtimeLaunch.sharedEntry != "" && cfg.SessionID != "" && cfg.DataDir != "" && cfg.SkillSessionID == cfg.SessionID &&
 				!cfg.DisableTools && !cfg.ReadOnly &&
