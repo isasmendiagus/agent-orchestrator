@@ -39,7 +39,7 @@ type Service struct {
 	store     Store
 	now       func() time.Time
 	newID     func() string
-	onCreated func(domain.ReportRecord)
+	onCreated func(context.Context, domain.ReportRecord)
 	artifacts ArtifactRecorder
 }
 
@@ -48,7 +48,7 @@ type Deps struct {
 	Store     Store
 	Now       func() time.Time
 	NewID     func() string
-	OnCreated func(domain.ReportRecord)
+	OnCreated func(context.Context, domain.ReportRecord)
 	Artifacts ArtifactRecorder
 }
 
@@ -148,7 +148,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (domain.ReportR
 		return created, err
 	}
 	if s.onCreated != nil {
-		s.onCreated(created)
+		s.onCreated(ctx, created)
 	}
 	// Synchronous on purpose: ao report --done is often the agent's last tool
 	// call, so a goroutine would race the turn's completion and could drop the
