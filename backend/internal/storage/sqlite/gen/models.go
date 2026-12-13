@@ -580,6 +580,21 @@ type Notification struct {
 	SourceKey   string
 }
 
+type OrchestratorFollowUp struct {
+	ID                 string
+	ProjectID          string
+	Kind               string
+	TargetSessionID    string
+	DueAt              sql.NullTime
+	MatchState         string
+	Instruction        string
+	Status             string
+	CreatedBySessionID string
+	CreatedAt          time.Time
+	ClosedAt           sql.NullTime
+	FiredReportID      string
+}
+
 type PR struct {
 	URL                      string
 	SessionID                domain.SessionID
@@ -736,6 +751,8 @@ type Report struct {
 	DeliveryBatchID        string
 	UnacknowledgedAttempts int64
 	TargetSessionID        string
+	FilterDecision         sql.NullString
+	FilterReason           sql.NullString
 }
 
 type ReportOutput struct {

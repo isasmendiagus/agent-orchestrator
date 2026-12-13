@@ -975,24 +975,19 @@ func Run(buildVersion string) (retErr error) {
 	if err != nil {
 		return err
 	}
-	var reportCoordinator *reportsvc.Coordinator
-	wakeReportCoordinator := func() {
-		if reportCoordinator != nil {
-			reportCoordinator.Wake()
-		}
-	}
-	// Until the V2 wake filter exists, V2 events wake the coordinator as V1 reports do.
-	orchestratorEvents := orchestratorevent.New(orchestratorevent.Deps{
-		Mode:     settingsSvc.OrchestratorMode,
-		Sink:     func(context.Context, domain.OrchestratorEvent) { wakeReportCoordinator() },
-		V1Report: func(context.Context, domain.ReportRecord) { wakeReportCoordinator() },
-		Logger:   log,
-	})
-	reportSvc := reportsvc.New(reportsvc.Deps{Store: store, Artifacts: chatSvc, OnCreated: orchestratorEvents.ReportCreated})
-	reportCoordinator = reportsvc.NewCoordinator(reportsvc.CoordinatorDeps{
+	reportCoordinator := reportsvc.NewCoordinator(reportsvc.CoordinatorDeps{
 		Store:    store,
 		Delivery: reportSemanticDelivery{chat: chatSvc, sessions: reportSessions, store: store},
 	})
+	wakeFilter := orchestratorevent.NewFilter(store, reportCoordinator, nil)
+	orchestratorEvents := orchestratorevent.New(orchestratorevent.Deps{
+		Mode:     settingsSvc.OrchestratorMode,
+		Sink:     wakeFilter.Handle,
+		V1Report: func(context.Context, domain.ReportRecord) { reportCoordinator.Wake() },
+		Logger:   log,
+	})
+	reportSvc := reportsvc.New(reportsvc.Deps{Store: store, Artifacts: chatSvc, OnCreated: orchestratorEvents.ReportCreated})
+	followUpSvc := orchestratorevent.NewFollowUps(store, settingsSvc.OrchestratorMode, nil)
 	chatSvc.SetReportCoordinator(reportCoordinator)
 	// The user's messages to a bot reach it on current repo copies and a
 	// current REPOS.md, as an invocation does.
@@ -1002,10 +997,12 @@ func Run(buildVersion string) (retErr error) {
 	}
 	chatSvc.SetBotHomeSync(homeSync)
 	reportDeliveryDone, unsubscribeReportActivity := startReportCoordinator(ctx, cdcPipe.Broadcaster, reportCoordinator)
+	healthDone := orchestratorevent.NewHealthLoop(store, wakeFilter.Handle, settingsSvc.OrchestratorMode, nil, log).Start(ctx)
 	defer func() {
 		unsubscribeReportActivity()
 		stop()
 		<-reportDeliveryDone
+		<-healthDone
 	}()
 	lcStack.trackerDone = startTrackerIntake(ctx, cfg, store, sessionSvc, tracker, log)
 
@@ -1537,6 +1534,7 @@ func Run(buildVersion string) (retErr error) {
 		Reviews:            reviewSvc,
 		Notifications:      notifier,
 		Reports:            reportSvc,
+		FollowUps:          followUpSvc,
 		NotificationStream: notificationHub,
 		Push:               pushRegistry,
 		Webhook:            webhooks,
