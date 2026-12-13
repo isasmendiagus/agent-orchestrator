@@ -213,6 +213,8 @@ func (s *Store) ListArchivedProjects(ctx context.Context) ([]domain.ProjectRecor
 	return out, nil
 }
 
+// UpdateProjectConfig replaces the config of an active project. It returns
+// false when the project is missing or archived.
 func (s *Store) UpdateProjectConfig(ctx context.Context, id string, config domain.ProjectConfig) (bool, error) {
 	encoded, err := marshalProjectConfig(config)
 	if err != nil {
