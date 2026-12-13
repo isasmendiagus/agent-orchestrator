@@ -880,8 +880,7 @@ func remoteHost(remote string) string {
 	return strings.ToLower(r)
 }
 
-// UpdateSettings atomically replaces the project's stored display name and
-// config. Both values are validated before a single database update.
+// UpdateSettings keeps inline instructions and the active Chat selection.
 func (m *Service) UpdateSettings(ctx context.Context, id domain.ProjectID, in UpdateSettingsInput) (Project, error) {
 	if err := validateProjectID(id); err != nil {
 		return Project{}, err
@@ -954,10 +953,14 @@ func (m *Service) SetConfig(ctx context.Context, id domain.ProjectID, in SetConf
 	if err := in.Config.ValidateCanonicalRepository(row.RepoOriginURL); err != nil {
 		return Project{}, apierr.Invalid("INVALID_PROJECT_CONFIG", err.Error(), nil)
 	}
-	row.Config = in.Config
-	if err := m.store.UpsertProject(ctx, row); err != nil {
+	updated, err := m.store.UpdateProjectConfig(ctx, string(id), in.Config)
+	if err != nil {
 		return Project{}, apierr.Internal("PROJECT_CONFIG_UPDATE_FAILED", "Failed to update project config")
 	}
+	if !updated {
+		return Project{}, apierr.NotFound("PROJECT_NOT_FOUND", "Unknown project")
+	}
+	row.Config = in.Config
 	return m.projectFromRow(ctx, row), nil
 }
 

@@ -213,6 +213,17 @@ func (s *Store) ListArchivedProjects(ctx context.Context) ([]domain.ProjectRecor
 	return out, nil
 }
 
+func (s *Store) UpdateProjectConfig(ctx context.Context, id string, config domain.ProjectConfig) (bool, error) {
+	encoded, err := marshalProjectConfig(config)
+	if err != nil {
+		return false, err
+	}
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	rows, err := s.qw.UpdateProjectConfig(ctx, gen.UpdateProjectConfigParams{ID: domain.ProjectID(id), Config: encoded})
+	return rows > 0, err
+}
+
 // UpdateProjectSettings atomically updates the user-facing display name and
 // config for an active project. It returns ok=false when the project is missing
 // or archived.
@@ -221,6 +232,22 @@ func (s *Store) UpdateProjectSettings(ctx context.Context, id, displayName strin
 	defer s.writeMu.Unlock()
 	var updated bool
 	err := s.inTx(ctx, "update project settings", func(q *gen.Queries) error {
+		stored, err := q.GetProject(ctx, domain.ProjectID(id))
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if stored.ArchivedAt.Valid {
+			return nil
+		}
+		current, err := unmarshalProjectConfigStrict(stored.Config)
+		if err != nil {
+			return err
+		}
+		config.AgentRules = current.AgentRules
+		config.OrchestratorRules = current.OrchestratorRules
 		if err := preserveChatOrchestratorSelection(ctx, q, domain.ProjectID(id), &config); err != nil {
 			return err
 		}

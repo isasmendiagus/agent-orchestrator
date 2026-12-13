@@ -899,6 +899,9 @@ func TestProjectScratchKindAndArchivedCount(t *testing.T) {
 	if ok, err := s.ArchiveProject(ctx, "scratch", now.Add(time.Minute)); err != nil || !ok {
 		t.Fatalf("archive scratch: ok=%v err=%v", ok, err)
 	}
+	if updated, err := s.UpdateProjectConfig(ctx, "scratch", domain.ProjectConfig{AutoReview: true}); err != nil || updated {
+		t.Fatalf("config save after archive = %v, %v, want false, nil", updated, err)
+	}
 	if list, err := s.ListProjects(ctx); err != nil || len(list) != 0 {
 		t.Fatalf("active projects = %#v, %v; want empty", list, err)
 	}

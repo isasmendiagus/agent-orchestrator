@@ -42,6 +42,9 @@ SELECT COUNT(*) FROM projects;
 SELECT id, path, repo_origin_url, display_name, registered_at, archived_at, config, kind
 FROM projects WHERE path = ? AND archived_at IS NULL;
 
+-- name: UpdateProjectConfig :execrows
+UPDATE projects SET config = ? WHERE id = ? AND archived_at IS NULL;
+
 -- name: UpdateProjectSettings :execrows
 UPDATE projects
 SET display_name = ?, config = ?
