@@ -29,7 +29,7 @@ function localDetail(detail: CloudCpWorkspaceReviewFileResponse): WorkspaceFileD
 
 export function CloudFileContentPane({
 	active = true, annotation, annotationRange, baseUrl, chatReferences = true, client, commitSha, initialEditing = false, initialLine, initialMode = "diff", initialRequestKey = 0,
-	onDirtyChange, onSaveReady, orgId, path, ready = true, scope: requestedScope = "combined", sessionId, source, split, view,
+	onDirtyChange, onNeedsData, onSaveReady, orgId, path, ready = true, scope: requestedScope = "combined", sessionId, source, split, view,
 }: {
 	/** False while the view is kept mounted behind another tab: its save shortcut stays off. */
 	active?: boolean;
@@ -46,6 +46,8 @@ export function CloudFileContentPane({
 	initialMode?: CloudFileViewMode;
 	initialRequestKey?: number;
 	onDirtyChange?: (dirty: boolean) => void;
+	/** Called while the shown file has nothing read before and the workspace cannot answer yet. */
+	onNeedsData?: () => void;
 	onSaveReady?: (save: (() => Promise<true | CloudErrorCopy>) | null) => void;
 	orgId: string;
 	path: string | null;
@@ -82,6 +84,10 @@ export function CloudFileContentPane({
 	const startEditing = initialEditing && !readOnly;
 	const query = useQuery({ ...cloudWorkspaceReviewFileQueryOptions({ client, baseUrl, orgId, sessionId, path: path ?? "", scope, commitSha: fileCommitSha, view }), enabled: Boolean(path) && ready });
 	const detail = query.data;
+	const waitingForFile = active && Boolean(path) && !ready && detail === undefined;
+	useEffect(() => {
+		if (waitingForFile) onNeedsData?.();
+	}, [onNeedsData, waitingForFile]);
 	const hasUnsavedChanges = Boolean(editing && draftBaseline && draft !== draftBaseline.content);
 	useEffect(() => { setMode(initialMode); setEditing(startEditing); setDraft(""); setDraftBaseline(undefined); setIncomingBaseline(undefined); setSaveError(null); draftInitializedRef.current = false; }, [commitSha, initialMode, initialRequestKey, path, scope, startEditing, viewKey]);
 	useEffect(() => { if (startEditing && detail && !draftInitializedRef.current) { setDraft(detail.content); setDraftBaseline(detail); draftInitializedRef.current = true; } }, [detail, initialRequestKey, startEditing]);
