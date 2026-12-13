@@ -2192,9 +2192,9 @@ export function CloudSessionChatSurface({
 	const readOnly = myRole === "viewer" || (myRole === undefined && cloud?.shared === true);
 	const lease = useComposerLease({ client, orgId: cloud?.orgId, sessionId: session.id, userId: me, live, canWrite: !readOnly });
 	const noteLeaseDraft = lease.noteDraft;
-	const onComposerInput = useCallback((text: string, caret?: number) => {
+	const onComposerInput = useCallback((text: string, caret?: number, textEdited?: boolean) => {
 		noteLeaseDraft(text, caret);
-		if (!readOnly) preWake(text);
+		if (textEdited && !readOnly) preWake(text);
 	}, [noteLeaseDraft, preWake, readOnly]);
 	const leaseRef = useRef(lease);
 	leaseRef.current = lease;
