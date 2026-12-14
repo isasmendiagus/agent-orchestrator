@@ -753,6 +753,7 @@ type Report struct {
 	TargetSessionID        string
 	FilterDecision         sql.NullString
 	FilterReason           sql.NullString
+	FollowUpID             string
 }
 
 type ReportOutput struct {
