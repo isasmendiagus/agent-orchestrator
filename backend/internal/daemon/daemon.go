@@ -978,6 +978,7 @@ func Run(buildVersion string) (retErr error) {
 	reportCoordinator := reportsvc.NewCoordinator(reportsvc.CoordinatorDeps{
 		Store:    store,
 		Delivery: reportSemanticDelivery{chat: chatSvc, sessions: reportSessions, store: store},
+		Held:     orchestratorevent.PausedCheck(store, settingsSvc.OrchestratorMode),
 	})
 	wakeFilter := orchestratorevent.NewFilter(store, reportCoordinator, nil)
 	orchestratorEvents := orchestratorevent.New(orchestratorevent.Deps{

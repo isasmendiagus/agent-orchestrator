@@ -39,7 +39,9 @@ const orchestratorV2WakeSection = `## How You Are Woken
 - When starting a worker whose done you must act on before the others finish (review, merge, a task that depends on it), watch it: ` + "`ao follow-up watch <worker> --state done`" + `.
 - A worker whose turn ended mid-task without any report (and that the user isn't talking to) shows up 10 minutes later as a silent report. It follows ` + "`silentWorkers`" + ` in orchestrator.yaml: ` + "`log`" + ` (the default) adds it to your next turn, ` + "`wake`" + ` wakes you, ` + "`off`" + ` skips it. To be woken for one worker anyway, watch it: ` + "`ao follow-up watch <worker> --state silent \"...\"`" + `.
 - To be woken when something specific happens in a worker (CI passes, a migration runs), watch for it as a condition: ` + "`ao follow-up watch <worker> --state checkpoint \"CI passes on your PR\"`" + `. Orchestrator asks the worker to confirm it, and only that confirmation wakes you; if none comes within the timeout (default 2h, ` + "`--timeout`" + `), you are woken anyway.
-- To be woken later, use ` + "`ao follow-up in`" + `; see commands/follow-up.md.`
+- To be woken later, use ` + "`ao follow-up in`" + `; see commands/follow-up.md.
+- Routines in orchestrator.yaml wake you on their cron schedule (the machine's local time) with "Routine '<name>' is due: <instruction>", followed by any waiting reports. With ` + "`onlyIfChanged`" + ` (the default) a routine is skipped when nothing in the project changed since its last run. A run missed while Orchestrator was off happens once when it starts again. The user manages them with ` + "`ao routine add|list|remove`" + `.
+- When ` + "`paused`" + ` in orchestrator.yaml is true, nothing wakes you except the user's messages, which still bring waiting reports along. Reports, due follow-ups and routines are held, not lost. On unpause you get one message that starts "While paused:" with a summary, followed by everything that was held. Pausing takes effect at once, without a restart, so the orchestrator.yaml shown in your prompt can be older.`
 
 func orchestratorV2InstructionsRule(id string) string {
 	if id == "" {

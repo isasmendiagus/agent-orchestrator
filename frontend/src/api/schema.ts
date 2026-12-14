@@ -11501,6 +11501,15 @@ export interface components {
             projectId: string;
             projectName?: string;
         };
+        OrchestratorRoutine: {
+            /** Format: date-time */
+            createdAt?: string;
+            id: string;
+            instruction: string;
+            name: string;
+            onlyIfChanged?: null | boolean;
+            schedule: string;
+        };
         PRAttachmentAccessResponse: {
             allowed: boolean;
             location?: string;
@@ -11671,9 +11680,11 @@ export interface components {
             orchestrator?: components["schemas"]["RoleOverride"];
             orchestratorRules?: string;
             orchestratorRulesFile?: string;
+            paused?: boolean;
             postCreate?: string[];
             preRemove?: string[];
             reviewers?: components["schemas"]["DomainReviewerConfig"][];
+            routines?: components["schemas"]["OrchestratorRoutine"][];
             sessionPrefix?: string;
             silentWorkers?: string;
             symlinks?: string[];
