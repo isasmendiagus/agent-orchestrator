@@ -67,12 +67,17 @@ const (
 	ReportNeedsInput ReportState = "needs_input"
 	ReportStuck      ReportState = "stuck"
 	ReportDone       ReportState = "done"
+	// ReportWaiting says the worker's quiet spell is expected, such as CI running.
+	ReportWaiting ReportState = "waiting"
+	// ReportSilent is written by Orchestrator, never a worker: the worker's turn
+	// ended mid-task without a report.
+	ReportSilent ReportState = "silent"
 )
 
-// Valid reports whether s is a supported structured state.
+// Valid reports whether s is a state a worker can report.
 func (s ReportState) Valid() bool {
 	switch s {
-	case ReportCheckpoint, ReportNeedsInput, ReportStuck, ReportDone:
+	case ReportCheckpoint, ReportNeedsInput, ReportStuck, ReportDone, ReportWaiting:
 		return true
 	default:
 		return false
@@ -179,7 +184,11 @@ func (r ReportRecord) Validate() error {
 	if r.ID == "" || r.SessionID == "" || r.ProjectID == "" || r.CreatedAt.IsZero() || r.AvailableAt.IsZero() || r.RepeatCount < 1 {
 		return ErrInvalidReport
 	}
-	if err := ValidateReportContent(r.State, r.Note, r.Message, r.Outputs); err != nil {
+	contentState := r.State
+	if contentState == ReportSilent {
+		contentState = ReportCheckpoint
+	}
+	if err := ValidateReportContent(contentState, r.Note, r.Message, r.Outputs); err != nil {
 		return err
 	}
 	if r.State == ReportDone {
